@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KWD ↔ INR Calculator</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: #f4f6f8;
+            color: #333;
+        }
+
+        h2 {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .container {
+            max-width: 420px;
+            margin: auto;
+            background: #fff;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        label {
+            font-weight: bold;
+            display: block;
+            margin-top: 15px;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px;
+            font-size: 1.1em;
+            margin-top: 5px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            box-sizing: border-box;
+        }
+
+        .readonly {
+            background: #f0f0f0;
+        }
+
+        .result {
+            margin-top: 15px;
+            font-size: 1.4em;
+            font-weight: bold;
+            text-align: center;
+            background: #e8f5e9;
+            padding: 10px;
+            border-radius: 6px;
+            color: #2e7d32;
+        }
+
+        .note {
+            font-size: 0.85em;
+            color: #666;
+            margin-top: 10px;
+            text-align: center;
+        }
+
+        .rate-row {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            margin-top: 5px;
+        }
+
+        .rate-row input {
+            flex: 1;
+        }
+
+        .input-with-buttons {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .input-with-buttons input {
+            flex: 1;
+        }
+
+        .adjust-btn {
+            padding: 8px 12px;
+            font-size: 1.1em;
+            background: #1976d2;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        .adjust-btn:hover {
+            background: #0d47a1;
+        }
+
+        button {
+            padding: 10px 14px;
+            font-size: 0.9em;
+            background: #1976d2;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        button:hover {
+            background: #0d47a1;
+        }
+
+        #lastUpdated {
+            font-size: 1em;
+            font-weight: bold;
+            color: #444;
+            margin-top: 8px;
+            text-align: center;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h2>KWD ↔ INR Calculator</h2>
+    <div class="container">
+        <!-- Main Rate -->
+        <label>Main Rate (KWD → INR):</label>
+        <div class="rate-row">
+            <input type="number" id="mainRate" class="readonly" readonly>
+            <button onclick="fetchRate()">Refresh</button>
+        </div>
+        <div id="lastUpdated"></div>
+
+        <!-- Custom Rate -->
+        <label>Custom Rate (KWD → INR):</label>
+        <div class="input-with-buttons">
+            <button class="adjust-btn" onclick="adjustValue('customRate', -0.50)">–</button>
+            <input type="number" id="customRate" step="0.50">
+            <button class="adjust-btn" onclick="adjustValue('customRate', 0.50)">+</button>
+        </div>
+
+        <!-- KWD to INR -->
+        <label>Amount in KWD:</label>
+        <input type="number" id="amountKWD" step="0.01">
+        <div class="result" id="resultINR">INR: 0.00</div>
+
+        <!-- INR to KWD -->
+        <label>Amount in INR:</label>
+        <div class="input-with-buttons">
+            <button class="adjust-btn" onclick="adjustValue('amountINR', -1)">–</button>
+            <input type="number" id="amountINR" step="1">
+            <button class="adjust-btn" onclick="adjustValue('amountINR', 1)">+</button>
+        </div>
+        <div class="result" id="resultKWD">KWD: 0.000</div>
+
+        <div class="note">Custom rate defaults to ₹1 less than main rate. Both conversions use this rate.</div>
+    </div>
+
+    <script>
+        async function fetchRate() {
+            try {
+                let res = await fetch('https://open.er-api.com/v6/latest/KWD');
+                let data = await res.json();
+                let mainRate = data.rates.INR;
+                document.getElementById('mainRate').value = mainRate.toFixed(3);
+                document.getElementById('customRate').value = (mainRate - 1).toFixed(3);
+                document.getElementById('lastUpdated').innerText =
+                    "Last updated: " + new Date().toLocaleString('en-IN', {
+                        day: '2-digit',
+                        month: 'short',
+                        year: 'numeric',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                        second: '2-digit',
+                        hour12: true
+                    });
+                calculateFromKWD();
+                calculateFromINR();
+            } catch (e) {
+                alert("Could not fetch live rate. Please check your connection.");
+            }
+        }
+
+        function formatINR(num) {
+            return num.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+
+        function calculateFromKWD() {
+            let rate = parseFloat(document.getElementById('customRate').value) || 0;
+            let amount = parseFloat(document.getElementById('amountKWD').value) || 0;
+            document.getElementById('resultINR').innerText = "INR: " + formatINR(rate * amount);
+        }
+
+        function calculateFromINR() {
+            let rate = parseFloat(document.getElementById('customRate').value) || 0;
+            let amount = parseFloat(document.getElementById('amountINR').value) || 0;
+            let kwd = rate ? (amount / rate) : 0;
+            document.getElementById('resultKWD').innerText = "KWD: " + kwd.toFixed(3);
+        }
+
+        function adjustValue(fieldId, step) {
+            let field = document.getElementById(fieldId);
+            let current = parseFloat(field.value) || 0;
+            let newValue = (current + step).toFixed(2);
+            field.value = newValue;
+            if (fieldId === 'customRate') {
+                calculateFromKWD();
+                calculateFromINR();
+            } else if (fieldId === 'amountINR') {
+                calculateFromINR();
+            }
+        }
+
+        document.getElementById('customRate').addEventListener('input', () => {
+            calculateFromKWD();
+            calculateFromINR();
+        });
+        document.getElementById('amountKWD').addEventListener('input', calculateFromKWD);
+        document.getElementById('amountINR').addEventListener('input', calculateFromINR);
+
+        // Fetch rate on load
+        fetchRate();
+    </script>
+
+</body>
+
+</html>
